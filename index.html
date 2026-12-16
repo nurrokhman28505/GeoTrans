@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeoTrans Toolbox</title>
+<meta name="claude:search" content="Kalkulator transformasi koordinat 3D berbasis web untuk mata kuliah Sistem Koordinat dan Proyeksi Peta: geodetik ⇄ geosentrik (Bowring dan iteratif), toposentrik, transformasi datum Bursa-Wolf dan Molodensky-Badekas termasuk hitung parameter dari titik sekutu, proyeksi UTM dan TM-3 serta transformasi antar zona Gotthard. Pengguna mengisi koordinat, melihat hasil dengan langkah perhitungan dan peta, memproses banyak titik, dan membandingkan hasil dengan software lain seperti ArcGIS. Tampilannya seperti aplikasi desktop dengan tab dan panel pengaturan bernomor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9edf3,#0e1420);--panel:light-dark(#fff,#161e2d);--ink:light-dark(#152033,#e3e9f3);--mute:light-dark(#5b6880,#93a0b6);--line:light-dark(#cfd7e3,#2a3549);--navy:light-dark(#0b3a75,#8fb8f0);--blue:#1f63c6;--blue2:light-dark(#e4eefc,#1b2c48);--ok:light-dark(#127a3e,#5cd08c);--warn:light-dark(#b0480b,#f0a060);--sea:light-dark(#dbe8f5,#0f2238);--land:light-dark(#f4efe2,#283245);--coast:light-dark(#9fb0c3,#4d5d78);--grid:light-dark(#c3d2e2,#1d3250);--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<!-- ================= HEADER ================= -->
+<style>
+header{background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:10px 16px;flex-wrap:wrap}
+.logos{display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:4px 8px;flex:none}
+.logos img{display:block;height:48px;width:auto}
+.brand{flex:1 1 320px}
+.brand h1{margin:0;font-size:22px;line-height:1.1;color:var(--navy);font-weight:700}
+.brand h1 span{font-weight:500;color:var(--ink)}
+.brand p{margin:3px 0 0;color:var(--mute);font-size:13px}
+.brand p b{color:var(--blue)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:9px 14px;min-height:40px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--blue)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tabs button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn.navy{background:#0b3a75;border-color:#0b3a75;color:#fff}
+.btn.sm{padding:5px 10px;min-height:32px;font-size:13px;font-weight:500}
+</style>
+<header>
+  <div class="logos"><img src="logo_its.png" alt="Logo Institut Teknologi Sepuluh Nopember" class="lg-its"><img src="logo_geomatika.png" alt="Logo Departemen Teknik Geomatika ITS" class="lg-geo"></div>
+  <div class="brand">
+    <h1>GeoTrans Toolbox <span>· Kalkulator Transformasi Koordinat 3D</span></h1>
+    <p>Geodetik · Geosentrik · Toposentrik · Datum · Proyeksi &amp; Zona — <b>Nurrokhman Eka Rengganandha (5016231004)</b> · Departemen Teknik Geomatika, Institut Teknologi Sepuluh Nopember</p>
+  </div>
+  <button class="btn navy" id="bManual">Panduan</button>
+</header>
+
+<!-- ================= TABS ================= -->
+<style>
+.tabs{display:flex;gap:2px;padding:6px 10px 0;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.tabs button{flex:none;border:1px solid transparent;border-bottom:0;background:none;padding:9px 14px;border-radius:6px 6px 0 0;cursor:pointer;color:var(--mute);font-weight:500;min-height:40px}
+.tabs button[aria-selected=true]{background:var(--panel);border-color:var(--line);color:var(--navy);font-weight:700;margin-bottom:-1px}
+.tabs button.soon{opacity:.62}
+.tabs button.soon::after{content:" ·";color:var(--warn)}
+</style>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+
+<!-- ================= MAIN ================= -->
+<style>
+main{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:10px;padding:10px;min-height:calc(100vh - 160px)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.left{display:flex;flex-direction:column;gap:8px}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.pn>h3{margin:0;padding:8px 12px;font-size:13px;font-weight:700;color:var(--navy);border-bottom:1px solid var(--line);background:var(--blue2);border-radius:8px 8px 0 0}
+.pn>.b{padding:10px 12px;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:7.2em minmax(0,1fr);align-items:center;gap:8px}
+.row>label{color:var(--mute);font-size:13px}
+.row.col{grid-template-columns:minmax(0,1fr);gap:4px}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:7px 8px;font-size:16px;min-height:38px;width:100%}
+input[readonly]{background:var(--bg);color:var(--mute)}
+input.num,.ang input{font-family:var(--mono);font-size:15px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg label{flex:1;text-align:center;padding:8px 6px;cursor:pointer;font-size:13px;border-left:1px solid var(--line);min-height:38px;display:grid;place-items:center}
+.seg label:first-child{border-left:0}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.seg label:has(input:checked){background:var(--blue);color:#fff;font-weight:600}
+.seg label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:-3px}
+.ang .dms{display:grid;grid-template-columns:minmax(0,1.15fr) auto minmax(0,1fr) auto minmax(0,1.7fr) auto minmax(0,1.15fr);align-items:center;gap:3px}
+.ang .dec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
+.ang .dms select{padding:7px 2px}
+body.m-dec .ang .dms,body.m-dms .ang .dec{display:none}
+.hint{font-size:12px;color:var(--mute);margin:0}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts .btn{flex:1 1 auto}
+.right{display:flex;flex-direction:column;gap:10px}
+.view{display:none}.view.on{display:contents}
+</style>
+<main id="main">
+
+<!-- ======== TAB: PROYEK ======== -->
+<section class="view" id="v-proyek" data-tab="proyek">
+  <div class="left">
+    <div class="pn"><h3>1. Ellipsoid referensi</h3><div class="b">
+      <div class="row"><label for="pEll">Ellipsoid</label><select id="pEll"></select></div>
+      <div class="row"><label for="pA">a (m)</label><input id="pA" class="num" inputmode="decimal"></div>
+      <div class="row"><label for="pF">1/f</label><input id="pF" class="num" inputmode="decimal"></div>
+      <p class="hint" id="pEllInfo"></p>
+    </div></div>
+    <div class="pn"><h3>2. Format tampilan</h3><div class="b">
+      <div class="row"><label>Sudut</label><div class="seg"><label><input type="radio" name="fA" id="fAdms" value="dms">D° M' S"</label><label><input type="radio" name="fA" id="fAdec" value="dec">Desimal</label></div></div>
+      <div class="row"><label>Angka</label><div class="seg"><label><input type="radio" name="fN" id="fNid" value="id">1.234,56</label><label><input type="radio" name="fN" id="fNen" value="en">1234.56</label></div></div>
+      <div class="row"><label for="pDs">Desimal detik</label><input id="pDs" type="number" min="0" max="8" class="num"></div>
+      <div class="row"><label for="pDm">Desimal meter</label><input id="pDm" type="number" min="0" max="6" class="num"></div>
+      <p class="hint">Notasi materi ITS: <b>L</b> = lintang (φ), <b>B</b> = bujur (λ), <b>H</b> = tinggi ellipsoid (h).</p>
+    </div></div>
+    <div class="pn"><h3>3. Daftar titik</h3><div class="b">
+      <div class="acts">
+        <button class="btn sm" id="bPaste">Tempel CSV…</button>
+      </div>
+      <div class="acts">
+        <button class="btn sm" id="bCopyPts">Salin CSV</button>
+        <button class="btn sm" id="bDlPts">Unduh CSV</button>
+        <button class="btn sm" id="bClrPts">Hapus semua</button>
+      </div>
+      <p class="hint">Titik juga bisa ditambahkan dari tab lain dengan tombol <i>Simpan ke daftar titik</i>.</p>
+    </div></div>
+  </div>
+  <div class="right">
+    <div class="pn mapwrap"><h3>Peta ringkasan titik</h3><div class="map" id="mapP"></div></div>
+    <div class="pn"><h3 id="ptsTitle">Daftar titik</h3><div class="scroll" id="ptsTbl"></div></div>
+    <div class="split">
+      <div class="pn"><h3>Ringkasan proyek</h3><pre class="mono" id="summary"></pre></div>
+      <div class="pn"><h3>Log aktivitas</h3><pre class="mono" id="logBox"></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== TAB: GEODETIK <-> GEOSENTRIK ======== -->
+<section class="view" id="v-geo" data-tab="geo">
+  <div class="left">
+    <div class="pn"><h3>1. Arah transformasi</h3><div class="b">
+      <div class="seg"><label><input type="radio" name="gDir" id="gFwd" value="fwd">Geodetik → Geosentrik</label><label><input type="radio" name="gDir" id="gInv" value="inv">Geosentrik → Geodetik</label></div>
+    </div></div>
+    <div class="pn"><h3>2. Koordinat masukan</h3><div class="b">
+      <div class="row"><label for="gName">Nama titik</label><input id="gName" placeholder="mis. TDT-25"></div>
+      <div id="gInGeod" class="b" style="padding:0">
+        <div class="row col"><label>Lintang L (φ)</label><div class="ang" id="gLat"></div></div>
+        <div class="row col"><label>Bujur B (λ)</label><div class="ang" id="gLon"></div></div>
+        <div class="row"><label for="gH">Tinggi H (m)</label><input id="gH" class="num" inputmode="decimal"></div>
+      </div>
+      <div id="gInXYZ" class="b" style="padding:0">
+        <div class="row"><label for="gX">X (m)</label><input id="gX" class="num" inputmode="decimal"></div>
+        <div class="row"><label for="gY">Y (m)</label><input id="gY" class="num" inputmode="decimal"></div>
+        <div class="row"><label for="gZ">Z (m)</label><input id="gZ" class="num" inputmode="decimal"></div>
+      </div>
+      <p class="hint" id="gEllHint"></p>
+    </div></div>
+    <div class="pn" id="gMethPn"><h3>3. Metode hitungan balik</h3><div class="b">
+      <div class="seg"><label><input type="radio" name="gM" id="gMb" value="bowring">Bowring</label><label><input type="radio" name="gM" id="gMi" value="iteratif">Iteratif</label><label><input type="radio" name="gM" id="gMk" value="both">Bandingkan</label></div>
+      <div class="row"><label for="gTol">Toleransi (″)</label><input id="gTol" class="num" inputmode="decimal"></div>
+      <p class="hint">Bowring: rumus langsung dengan sudut reduksi θ (Minggu 13). Iteratif: langkah 1–7 slide <i>Bowring's Reverse Transformation</i> (SKPP).</p>
+    </div></div>
+    <div class="acts">
+      <button class="btn pri" id="gRun">Hitung</button>
+      <button class="btn" id="gSwap" title="Pakai hasil sebagai masukan arah sebaliknya">⇄ Balik arah</button>
+    </div>
+  </div>
+  <div class="right">
+    <div class="pn"><h3 id="gResTitle">Hasil</h3><div class="b">
+      <div class="res" id="gRes"><p class="hint">Isi koordinat lalu tekan <b>Hitung</b>.</p></div>
+      <div class="acts" style="max-width:520px">
+        <button class="btn sm" id="gCopy">Salin hasil</button>
+        <button class="btn sm" id="gSave">Simpan ke daftar titik</button>
+      </div>
+    </div></div>
+    <div class="pn" id="gCmpPn" hidden><h3>Perbandingan Bowring vs Iteratif</h3><div class="scroll" id="gCmp"></div></div>
+    <div class="split">
+      <div class="pn"><h3>Langkah perhitungan</h3><pre class="mono" id="gSteps"></pre></div>
+      <div class="pn mapwrap"><h3>Lokasi titik</h3><div class="map sm" id="mapG"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== TAB: TOPOSENTRIK ======== -->
+<section class="view" id="v-topo" data-tab="topo">
+  <div class="left">
+    <div class="pn"><h3>1. Arah transformasi</h3><div class="b">
+      <div class="seg"><label><input type="radio" name="tDir" id="tFwd" value="fwd" checked>Geosentrik → Toposentrik</label><label><input type="radio" name="tDir" id="tInv" value="inv">Toposentrik → Geosentrik</label></div>
+    </div></div>
+    <div class="pn"><h3>2. Titik acuan A (origin toposentrik)</h3><div class="b">
+      <div class="row"><label for="tAname">Nama</label><input id="tAname" placeholder="mis. TD-31"></div>
+      <div class="row col"><label>Lintang L<sub>A</sub></label><div class="ang" data-ang="lat" id="tALat"></div></div>
+      <div class="row col"><label>Bujur B<sub>A</sub></label><div class="ang" data-ang="lon" id="tALon"></div></div>
+      <div class="row"><label for="tAh">H<sub>A</sub> (m)</label><input id="tAh" class="num" inputmode="decimal"></div>
+    </div></div>
+    <div class="pn" id="tBpn"><h3>3. Titik target B</h3><div class="b">
+      <div class="seg"><label><input type="radio" name="tBk" id="tBgeod" value="geod" checked>Geodetik</label><label><input type="radio" name="tBk" id="tBxyz" value="xyz">Geosentrik XYZ</label></div>
+      <div class="row"><label for="tBname">Nama</label><input id="tBname" placeholder="mis. TD-35"></div>
+      <div id="tBgeodF" class="b" style="padding:0">
+        <div class="row col"><label>Lintang L<sub>B</sub></label><div class="ang" data-ang="lat" id="tBLat"></div></div>
+        <div class="row col"><label>Bujur B<sub>B</sub></label><div class="ang" data-ang="lon" id="tBLon"></div></div>
+        <div class="row"><label for="tBh">H<sub>B</sub> (m)</label><input id="tBh" class="num" inputmode="decimal"></div>
+      </div>
+      <div id="tBxyzF" class="b" style="padding:0">
+        <div class="row"><label for="tBX">X<sub>B</sub> (m)</label><input id="tBX" class="num" inputmode="decimal"></div>
+        <div class="row"><label for="tBY">Y<sub>B</sub> (m)</label><input id="tBY" class="num" inputmode="decimal"></div>
+        <div class="row"><label for="tBZ">Z<sub>B</sub> (m)</label><input id="tBZ" class="num" inputmode="decimal"></div>
+      </div>
+    </div></div>
+    <div class="pn" id="tMpn"><h3>3. Ukuran dari A ke B</h3><div class="b">
+      <div class="seg"><label><input type="radio" name="tMk" id="tMpol" value="pol" checked>Az, m, S</label><label><input type="radio" name="tMk" id="tMenu" value="enu">E, N, U</label></div>
+      <div class="row"><label for="tMname">Nama B</label><input id="tMname" placeholder="mis. TD-35"></div>
+      <div id="tMpolF" class="b" style="padding:0">
+        <div class="row col"><label>Azimut A→B (Az)</label><div class="ang" data-ang="az" id="tAz"></div></div>
+        <div class="row col"><label>Sudut miring (m)</label><div class="ang" data-ang="m" id="tM"></div></div>
+        <div class="row"><label for="tS">Jarak S (m)</label><input id="tS" class="num" inputmode="decimal"></div>
+      </div>
+      <div id="tMenuF" class="b" style="padding:0">
+        <div class="row"><label for="tE">E (m)</label><input id="tE" class="num" inputmode="decimal"></div>
+        <div class="row"><label for="tN">N (m)</label><input id="tN" class="num" inputmode="decimal"></div>
+        <div class="row"><label for="tU">U (m)</label><input id="tU" class="num" inputmode="decimal"></div>
+      </div>
+      <div class="row"><label for="tK">Skala k</label><input id="tK" class="num" inputmode="decimal" value="1"></div>
+    </div></div>
+    <p class="hint tEll"></p>
+    <div class="acts"><button class="btn pri" id="tRun">Hitung</button><button class="btn" id="tSave">Simpan B ke daftar titik</button></div>
+  </div>
+  <div class="right">
+    <div class="pn"><h3 id="tResTitle">Hasil</h3><div class="b"><div class="res" id="tRes"><p class="hint">Isi titik acuan dan target, lalu tekan <b>Hitung</b>.</p></div>
+      <div class="acts" style="max-width:520px"><button class="btn sm" id="tCopy">Salin hasil</button></div></div></div>
+    <div class="split">
+      <div class="pn"><h3>Langkah perhitungan</h3><pre class="mono" id="tSteps"></pre></div>
+      <div class="pn mapwrap"><h3>Titik acuan dan target</h3><div class="map sm" id="mapT"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== TAB: DATUM ======== -->
+<section class="view" id="v-datum" data-tab="datum">
+  <div class="left">
+    <div class="pn"><h3>1. Mode</h3><div class="b">
+      <div class="seg"><label><input type="radio" name="dMode" id="dApply" value="apply" checked>Terapkan parameter</label><label><input type="radio" name="dMode" id="dEst" value="est">Hitung parameter</label></div>
+    </div></div>
+    <div class="dA">
+    <div class="pn"><h3>2. Parameter transformasi</h3><div class="b">
+      <div class="row"><label for="dPreset">Preset</label><select id="dPreset" class="np"></select></div>
+      <div class="row"><label for="dModel">Model</label><select id="dModel"><option value="bw">Bursa-Wolf 7 parameter</option><option value="mb">Molodensky-Badekas</option><option value="3p">3 parameter (pergeseran)</option></select></div>
+      <div class="row"><label>Konvensi</label><div class="seg"><label title="Konvensi materi (ArcGIS: Coordinate Frame)"><input type="radio" name="dConv" id="dCF" value="CF" checked>Coord. Frame</label><label title="ArcGIS/EPSG 9606"><input type="radio" name="dConv" id="dPV" value="PV">Position Vector</label></div></div>
+      <div class="row"><label>Rotasi</label><div class="seg"><label><input type="radio" name="dRot" id="dRfull" value="full" checked>Matriks penuh</label><label><input type="radio" name="dRot" id="dRsmall" value="small">Sudut kecil</label></div></div>
+      <div class="row"><label for="dDir">Arah</label><select id="dDir"><option value="fwd">Maju (A → B)</option><option value="flip">Balik: ubah tanda (materi)</option><option value="exact">Balik: invers tepat</option></select></div>
+      <div class="grid3">
+        <label><span>t<sub>X</sub> (m)</span><input id="dtx" class="num" inputmode="decimal"></label>
+        <label><span>t<sub>Y</sub> (m)</span><input id="dty" class="num" inputmode="decimal"></label>
+        <label><span>t<sub>Z</sub> (m)</span><input id="dtz" class="num" inputmode="decimal"></label>
+        <label><span>r<sub>X</sub> = ω (″)</span><input id="drx" class="num" inputmode="decimal"></label>
+        <label><span>r<sub>Y</sub> = θ (″)</span><input id="dry" class="num" inputmode="decimal"></label>
+        <label><span>r<sub>Z</sub> = κ (″)</span><input id="drz" class="num" inputmode="decimal"></label>
+        <label><span>ds (ppm)</span><input id="dds" class="num" inputmode="decimal"></label>
+      </div>
+      <div class="grid3" id="dMBf">
+        <label><span>X<sub>0</sub> (m)</span><input id="dx0" class="num" inputmode="decimal"></label>
+        <label><span>Y<sub>0</sub> (m)</span><input id="dy0" class="num" inputmode="decimal"></label>
+        <label><span>Z<sub>0</sub> (m)</span><input id="dz0" class="num" inputmode="decimal"></label>
+      </div>
+    </div></div>
+    <div class="pn"><h3>3. Ellipsoid datum</h3><div class="b">
+      <div class="row"><label for="dEA">Asal (A)</label><select id="dEA" class="ellsel"></select></div>
+      <div class="row"><label for="dEB">Tujuan (B)</label><select id="dEB" class="ellsel"></select></div>
+      <p class="hint">Dipakai untuk mengubah geodetik ⇄ XYZ sebelum dan sesudah transformasi. Pada arah balik, ellipsoid tujuan dan asal ikut dibalik.</p>
+    </div></div>
+    <div class="pn"><h3>4. Titik masukan</h3><div class="b">
+      <div class="seg"><label><input type="radio" name="dIk" id="dIxyz" value="xyz" checked>XYZ</label><label><input type="radio" name="dIk" id="dIgeod" value="geod">Geodetik</label></div>
+      <div class="row"><label for="dName">Nama</label><input id="dName"></div>
+      <div id="dIxyzF" class="b" style="padding:0">
+        <div class="row"><label for="dX">X (m)</label><input id="dX" class="num" inputmode="decimal"></div>
+        <div class="row"><label for="dY">Y (m)</label><input id="dY" class="num" inputmode="decimal"></div>
+        <div class="row"><label for="dZ">Z (m)</label><input id="dZ" class="num" inputmode="decimal"></div>
+      </div>
+      <div id="dIgeodF" class="b" style="padding:0">
+        <div class="row col"><label>Lintang L</label><div class="ang" data-ang="lat" id="dLat"></div></div>
+        <div class="row col"><label>Bujur B</label><div class="ang" data-ang="lon" id="dLon"></div></div>
+        <div class="row"><label for="dH">H (m)</label><input id="dH" class="num" inputmode="decimal"></div>
+      </div>
+    </div></div>
+    <div class="acts"><button class="btn pri" id="dRun">Hitung</button><button class="btn" id="dSave">Simpan hasil ke daftar titik</button></div>
+    </div>
+    <div class="dE">
+    <div class="pn"><h3>2. Model estimasi</h3><div class="b">
+      <select id="dEm"><option value="lin">Bursa-Wolf, sudut kecil (linear, sesuai slide)</option><option value="mb">Molodensky-Badekas (pivot = titik berat)</option><option value="full">Bursa-Wolf, rotasi penuh (iteratif)</option></select>
+      <p class="hint">Rotasi penuh diperlukan bila sudut rotasi besar, misalnya sistem koordinat lokal pada Latihan 2.</p>
+    </div></div>
+    <div class="pn"><h3>3. Titik sekutu dan titik yang dicari</h3><div class="b">
+      <p class="hint">Satu titik per baris: <code>nama, x<sub>A</sub>, y<sub>A</sub>, z<sub>A</sub>, x<sub>B</sub>, y<sub>B</sub>, z<sub>B</sub></code>. Kosongkan x<sub>B</sub>, y<sub>B</sub>, z<sub>B</sub> untuk titik yang akan ditransformasikan. Pemisah koma (desimal titik) atau titik koma/tab.</p>
+      <textarea id="dData" rows="9" spellcheck="false" placeholder="P1, -1835067.698, 6062310.355, -753742.067, -1835237.060, 6062578.186, -753835.756&#10;P2, ...&#10;P3, ...&#10;Q1, -1835162.937, 6636723.736, -684543.831"></textarea>
+    </div></div>
+    <div class="acts"><button class="btn pri" id="dEstRun">Hitung parameter</button><button class="btn" id="dUse">Pakai di mode Terapkan</button></div>
+    </div>
+  </div>
+  <div class="right">
+    <div class="dA">
+      <div class="pn"><h3 id="dResTitle">Hasil</h3><div class="b"><div class="res" id="dRes"><p class="hint">Pilih preset atau isi parameter, masukkan titik, lalu tekan <b>Hitung</b>.</p></div>
+        <div class="acts" style="max-width:520px"><button class="btn sm" id="dCopy">Salin hasil</button></div></div></div>
+      <div class="pn"><h3>Pengaruh pilihan model terhadap hasil</h3><div class="scroll" id="dVar"></div></div>
+    </div>
+    <div class="dE">
+      <div class="pn"><h3 id="dEstTitle">Parameter hasil hitungan</h3><div class="b"><div class="res" id="dEstStat"><p class="hint">Masukkan titik sekutu, lalu tekan <b>Hitung parameter</b>.</p></div></div><div class="scroll" id="dEstPar"></div></div>
+      <div class="split">
+        <div class="pn"><h3>Residu titik sekutu</h3><div class="scroll" id="dEstRes"></div></div>
+        <div class="pn"><h3>Titik hasil transformasi</h3><div class="scroll" id="dEstOut"></div></div>
+      </div>
+    </div>
+    <div class="pn"><h3>Langkah perhitungan</h3><pre class="mono" id="dSteps"></pre></div>
+  </div>
+</section>
+
+<!-- ======== TAB: PROYEKSI & ZONA ======== -->
+<section class="view" id="v-zona" data-tab="zona">
+  <div class="left">
+    <div class="pn"><h3>1. Mode dan sistem proyeksi</h3><div class="b">
+      <div class="seg"><label><input type="radio" name="zMode" id="zG2P" value="g2p" checked>Geodetik → Proyeksi</label><label><input type="radio" name="zMode" id="zP2G" value="p2g">Proyeksi → Geodetik</label><label><input type="radio" name="zMode" id="zZ2Z" value="z2z">Antar zona</label></div>
+      <div class="seg"><label><input type="radio" name="zSys" id="zUTM" value="UTM" checked>UTM (6°)</label><label><input type="radio" name="zSys" id="zTM3" value="TM3">TM-3 (3°)</label></div>
+      <p class="hint" id="zSysInfo"></p>
+    </div></div>
+    <div class="pn zg"><h3>2. Koordinat geodetik</h3><div class="b">
+      <div class="row"><label for="zName">Nama</label><input id="zName"></div>
+      <div class="row col"><label>Lintang L</label><div class="ang" data-ang="lat" id="zLat"></div></div>
+      <div class="row col"><label>Bujur B</label><div class="ang" data-ang="lon" id="zLon"></div></div>
+      <div class="row"><label for="zZoneG">Zona</label><input id="zZoneG" placeholder="otomatis (mis. 49 atau 49.1)"></div>
+      <div class="row"><label>Metode</label><div class="seg"><label><input type="radio" name="zM" id="zMk" value="kruger">Krüger</label><label><input type="radio" name="zM" id="zMt" value="taylor">Taylor (materi)</label><label><input type="radio" name="zM" id="zMb" value="both" checked>Bandingkan</label></div></div>
+    </div></div>
+    <div class="pn zp"><h3>2. Koordinat proyeksi</h3><div class="b">
+      <div class="row"><label for="zName2">Nama</label><input id="zName2"></div>
+      <div class="row"><label for="zZoneP">Zona</label><input id="zZoneP" placeholder="mis. 48 atau 48.2"></div>
+      <div class="row"><label>Belahan</label><div class="seg"><label><input type="radio" name="zHp" id="zHpS" value="S" checked>Selatan</label><label><input type="radio" name="zHp" id="zHpU" value="U">Utara</label></div></div>
+      <div class="row"><label for="zE">Easting (m)</label><input id="zE" class="num" inputmode="decimal"></div>
+      <div class="row"><label for="zN">Northing (m)</label><input id="zN" class="num" inputmode="decimal"></div>
+    </div></div>
+    <div class="pn zz"><h3>2. Titik di zona asal</h3><div class="b">
+      <div class="row"><label for="zName3">Nama</label><input id="zName3"></div>
+      <div class="row"><label for="zZoneZ">Zona asal</label><input id="zZoneZ" placeholder="mis. 49 atau 49.1"></div>
+      <div class="row"><label>Belahan</label><div class="seg"><label><input type="radio" name="zHz" id="zHzS" value="S" checked>Selatan</label><label><input type="radio" name="zHz" id="zHzU" value="U">Utara</label></div></div>
+      <div class="row"><label>Masukan</label><div class="seg"><label><input type="radio" name="zIk" id="zIc" value="c" checked>Koord. umum X, Y</label><label><input type="radio" name="zIk" id="zIf" value="f">E, N lengkap</label></div></div>
+      <div class="row"><label for="zX" id="zXl">X (m)</label><input id="zX" class="num" inputmode="decimal"></div>
+      <div class="row"><label for="zY" id="zYl">Y (m)</label><input id="zY" class="num" inputmode="decimal"></div>
+      <div class="row"><label>Zona tujuan</label><div class="seg"><label><input type="radio" name="zSide" id="zSW" value="W" checked>Barat</label><label><input type="radio" name="zSide" id="zSE" value="E">Timur</label></div></div>
+      <div class="row"><label>Tanda k</label><div class="seg"><label title="Tanda dikoreksi agar konform; cocok dengan metode langsung"><input type="radio" name="zLit" id="zLitN" value="fix" checked>Terkoreksi</label><label title="Persis seperti tertulis di slide"><input type="radio" name="zLit" id="zLitY" value="lit">Literal slide</label></div></div>
+      <p class="hint">Koordinat umum: X = E − FE, Y = jarak ke ekuator (nilai mutlak, seperti pada slide).</p>
+    </div></div>
+    <div class="acts"><button class="btn pri" id="zRun">Hitung</button><button class="btn" id="zSave">Simpan ke daftar titik</button></div>
+  </div>
+  <div class="right">
+    <div class="pn"><h3 id="zResTitle">Hasil</h3><div class="b"><div class="res" id="zRes"><p class="hint">Pilih mode, isi koordinat, lalu tekan <b>Hitung</b>.</p></div>
+      <div class="acts" style="max-width:520px"><button class="btn sm" id="zCopy">Salin hasil</button></div></div></div>
+    <div class="pn" id="zCmpPn" hidden><h3 id="zCmpT">Perbandingan metode</h3><div class="scroll" id="zCmp"></div></div>
+    <div class="split">
+      <div class="pn"><h3>Langkah perhitungan</h3><pre class="mono" id="zSteps"></pre></div>
+      <div class="pn mapwrap"><h3>Titik dan meridian zona</h3><div class="map sm" id="mapZ"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== TAB: BANYAK TITIK ======== -->
+<section class="view" id="v-batch" data-tab="batch">
+  <div class="left">
+    <div class="pn"><h3>1. Sumber titik</h3><div class="b"><p class="hint" id="bSrc"></p>
+      <button class="btn sm" id="bGoProj">Kelola daftar titik di tab Proyek</button></div></div>
+    <div class="pn"><h3>2. Operasi</h3><div class="b">
+      <select id="bOp">
+        <option value="g2x">Geodetik → Geosentrik (X, Y, Z)</option>
+        <option value="x2g">Geosentrik → Geodetik (Bowring)</option>
+        <option value="utm">Geodetik → UTM (Krüger)</option>
+        <option value="tm3">Geodetik → TM-3 (Krüger)</option>
+        <option value="utmt">Geodetik → UTM (Taylor, materi)</option>
+        <option value="datum">Transformasi datum (parameter tab Datum)</option>
+        <option value="topo">Toposentrik terhadap titik acuan</option>
+      </select>
+      <div class="row bz"><label for="bZone">Zona</label><input id="bZone" placeholder="otomatis per titik"></div>
+      <div class="row bt"><label for="bOrigin">Titik acuan</label><select id="bOrigin" class="np ptpick"></select></div>
+      <p class="hint" id="bOpInfo"></p>
+    </div></div>
+    <div class="acts"><button class="btn pri" id="bRun">Jalankan</button><button class="btn" id="bToVal">Kirim ke Validasi</button></div>
+    <div class="acts"><button class="btn sm" id="bCopy">Salin CSV</button><button class="btn sm" id="bDl">Unduh CSV</button></div>
+  </div>
+  <div class="right">
+    <div class="pn"><h3 id="bTitle">Hasil</h3><div class="scroll" id="bOut"><p class="hint" style="padding:12px">Pilih operasi lalu tekan <b>Jalankan</b>.</p></div></div>
+    <div class="pn mapwrap"><h3>Sebaran titik</h3><div class="map sm" id="mapB"></div></div>
+  </div>
+</section>
+
+<!-- ======== TAB: VALIDASI ======== -->
+<section class="view" id="v-valid" data-tab="valid">
+  <div class="left">
+    <div class="pn"><h3>1. Jenis koordinat</h3><div class="b">
+      <select id="vType"><option value="en">Proyeksi: E, N (m)</option><option value="xyz">Geosentrik: X, Y, Z (m)</option><option value="geod">Geodetik: L, B (derajat desimal), h (m)</option></select>
+    </div></div>
+    <div class="pn"><h3>2. Hasil GeoTrans Toolbox</h3><div class="b">
+      <textarea id="vA" rows="6" spellcheck="false" placeholder="nama, E, N"></textarea>
+      <p class="hint">Isi otomatis lewat tombol <i>Kirim ke Validasi</i> di tab Banyak Titik.</p>
+    </div></div>
+    <div class="pn"><h3>3. Hasil software pembanding</h3><div class="b">
+      <div class="row"><label for="vSw">Software</label><input id="vSw" placeholder="mis. ArcGIS Pro 3.3"></div>
+      <textarea id="vB" rows="6" spellcheck="false" placeholder="nama, E, N  (salin dari ArcGIS/QGIS)"></textarea>
+    </div></div>
+    <div class="pn"><h3>4. Batas toleransi</h3><div class="b">
+      <div class="row"><label for="vTol">Toleransi (mm)</label><input id="vTol" class="num" inputmode="decimal" value="1"></div>
+    </div></div>
+    <div class="acts"><button class="btn pri" id="vRun">Bandingkan</button><button class="btn" id="vCopy">Salin tabel</button></div>
+  </div>
+  <div class="right">
+    <div class="pn"><h3 id="vTitle">Ringkasan perbandingan</h3><div class="b"><div class="res" id="vSum"><p class="hint">Tempel hasil kedua software dengan nama titik yang sama, lalu tekan <b>Bandingkan</b>.</p></div></div></div>
+    <div class="pn"><h3>Statistik selisih (GeoTrans − pembanding, mm)</h3><div class="scroll" id="vStat"></div></div>
+    <div class="pn"><h3>Selisih per titik (mm)</h3><div class="chart" id="vChart"></div><div class="scroll" id="vTbl"></div></div>
+  </div>
+</section>
+
+<!-- ======== TAB: BANTUAN ======== -->
+<section class="view" id="v-bantuan" data-tab="bantuan">
+  <div class="left">
+    <div class="pn"><h3>Isi</h3><div class="b toc">
+      <a href="#h-pakai">Cara memakai</a><a href="#h-konv">Konvensi</a><a href="#h-geo">Geodetik ⇄ Geosentrik</a><a href="#h-topo">Toposentrik</a><a href="#h-datum">Transformasi datum</a><a href="#h-zona">Proyeksi &amp; zona</a><a href="#h-valid">Validasi</a><a href="#h-csv">Format CSV</a><a href="#h-ref">Rujukan</a>
+    </div></div>
+  </div>
+  <div class="right">
+    <article class="pn doc" id="helpDoc"></article>
+  </div>
+</section>
+</main>
+
+<style>
+.mapwrap{display:flex;flex-direction:column}
+.map{position:relative;flex:1;min-height:clamp(260px,42vh,460px);background:var(--sea);border-radius:0 0 8px 8px;overflow:hidden;touch-action:none;cursor:grab}
+.map.sm{min-height:clamp(260px,36vh,420px)}
+.map svg{position:absolute;inset:0}
+.map svg{display:block;width:100%;height:100%}
+.map .ctl{position:absolute;right:8px;top:8px;display:grid;gap:4px}
+.map .ctl button{width:34px;height:34px;border:1px solid var(--line);background:var(--panel);border-radius:5px;cursor:pointer;font-weight:700}
+.map .att{position:absolute;left:6px;bottom:4px;font-size:11px;color:var(--mute);background:color-mix(in srgb,var(--panel) 75%,transparent);padding:1px 5px;border-radius:3px}
+.map .pos{position:absolute;right:6px;bottom:4px;font:11px var(--mono);color:var(--mute);background:color-mix(in srgb,var(--panel) 75%,transparent);padding:1px 5px;border-radius:3px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}}
+pre.mono{margin:0;padding:10px 12px;font:12.5px/1.55 var(--mono);white-space:pre;max-height:420px;overflow:auto;color:var(--ink)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--mute);font-weight:600;background:var(--bg)}
+th:first-child,td:first-child{text-align:left}
+td{font-family:var(--mono);font-size:13px}
+td.t{font-family:inherit}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.res .v{border:1px solid var(--line);border-radius:7px;padding:8px 12px;background:var(--bg)}
+.res .v span{display:block;font-size:12px;color:var(--mute)}
+.res .v b{display:block;font:600 17px/1.3 var(--mono);color:var(--navy);overflow-wrap:anywhere}
+.res .v i{font-style:normal;font-size:12px;color:var(--mute)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:16px;min-height:30px;min-width:30px}
+.x:hover{color:var(--warn)}
+.soonul{margin:0;padding-left:18px;display:grid;gap:6px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.grid3 label{display:grid;gap:2px;font-size:12px;color:var(--mute)}
+.grid3 input{font-size:14px;padding:6px}
+#dData,#vA,#vB{font:12.5px/1.5 var(--mono);white-space:pre;overflow:auto}
+body:not(.d-est) .dE,body.d-est .dA{display:none!important}
+.dA,.dE{display:contents}
+.chart{height:auto;padding:6px 8px}
+.chart svg{display:block;width:100%}
+.toc{display:grid;gap:2px}
+.toc a{color:var(--blue);text-decoration:none;padding:6px 4px;border-radius:4px}
+.toc a:hover{background:var(--blue2)}
+.doc{padding:6px 22px 22px;line-height:1.6}
+.doc h2{font-size:20px;color:var(--navy);margin:22px 0 6px;scroll-margin-top:12px}
+.doc h3{font-size:15px;margin:14px 0 4px;color:var(--ink);background:none;border:0;padding:0}
+.doc p,.doc li{max-width:78ch}
+.doc pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:12.5px/1.55 var(--mono);overflow-x:auto}
+.doc table{margin:8px 0;max-width:780px}
+.doc td{font-family:inherit;white-space:normal;text-align:left}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:var(--blue2);color:var(--navy);font-weight:600}
+.pass{color:var(--ok);font-weight:600}.fail{color:var(--warn);font-weight:600}
+
+</style>
+
+<!-- ================= STATUS BAR ================= -->
+<style>
+footer{position:sticky;bottom:0;display:flex;gap:12px;justify-content:space-between;padding:6px 14px;background:var(--panel);border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+footer b{color:var(--ink);font-weight:500}
+</style>
+<footer><span id="status"><b>Siap.</b></span><span>GeoTrans Toolbox v1.0</span></footer>
+
+<!-- ================= DIALOG ================= -->
+<style>
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:0;width:min(640px,94vw)}
+dialog::backdrop{background:rgb(0 0 0/.35)}
+dialog h3{margin:0;padding:12px 16px;background:var(--blue2);color:var(--navy);font-size:15px}
+dialog .b{padding:14px 16px;display:grid;gap:10px}
+dialog textarea{min-height:180px;font:13px/1.5 var(--mono)}
+dialog .hint{font-size:13px}
+</style>
+<dialog id="dlg"><h3 id="dlgT"></h3><div class="b" id="dlgB"></div></dialog>
+
+<script src="coast.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
