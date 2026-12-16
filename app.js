@@ -832,7 +832,7 @@ const BINFO = {
   utm: 'Zona dan belahan bumi ditentukan otomatis per titik, kecuali zona diisi.',
   tm3: 'Zona TM-3 (mis. 49.1) ditentukan otomatis per titik, kecuali zona diisi.',
   utmt: 'Sama seperti UTM, tetapi dengan deret Taylor dari slide Minggu 15.',
-  datum: 'Memakai parameter, model, konvensi dan arah yang sedang diisi di tab Transformasi Datum. Titik diambil sebagai XYZ.',
+  datum: 'Memakai parameter, model, konvensi dan arah yang sedang diisi di tab Transformasi Datum. Titik diambil sebagai XYZ. Kirim ke Validasi mengirim lintang dan bujur hasil.',
   topo: 'E, N, U, azimut, sudut miring dan jarak setiap titik terhadap titik acuan yang dipilih.'
 };
 function bMode() {
@@ -864,10 +864,10 @@ function bRun() {
     csv = R.map(r => [r[0], r[1], f4(r[2]), f4(r[3]), r[4].toFixed(10), r[5].toFixed(8)]); vrows = R.map(r => [r[0], f4(r[2]), f4(r[3])]);
   } else if (op === 'datum') {
     const p = readParams(), o = readOpts(), rev = o.dir !== 'fwd', kOut = rev ? $('dEA').value : $('dEB').value, eOut = ELx(kOut);
-    head = ['Nama', 'X′ (m)', 'Y′ (m)', 'Z′ (m)', 'Lintang L′', 'Bujur B′', 'H′ (m)']; csvH = 'nama,X,Y,Z,lintang_deg,bujur_deg,h'; vt = 'xyz';
+    head = ['Nama', 'X′ (m)', 'Y′ (m)', 'Z′ (m)', 'Lintang L′', 'Bujur B′', 'H′ (m)']; csvH = 'nama,X,Y,Z,lintang_deg,bujur_deg,h'; vt = 'geod';
     const R = P.map(q => { const x = GT.helmert([q.X, q.Y, q.Z], p, o).X, g = GT.bowring(eOut, ...x); return [q.name, ...x, GT.toDeg(g.phi), GT.toDeg(g.lam), g.h]; });
     rows = R.map(r => [`<span>${esc(r[0])}</span>`, fm(r[1]), fm(r[2]), fm(r[3]), fAng(r[4], 'lat'), fAng(r[5], 'lon'), fm(r[6])]);
-    csv = R.map(r => [r[0], f4(r[1]), f4(r[2]), f4(r[3]), r[4].toFixed(10), r[5].toFixed(10), f4(r[6])]); vrows = R.map(r => [r[0], f4(r[1]), f4(r[2]), f4(r[3])]);
+    csv = R.map(r => [r[0], f4(r[1]), f4(r[2]), f4(r[3]), r[4].toFixed(10), r[5].toFixed(10), f4(r[6])]); vrows = R.map(r => [r[0], r[4].toFixed(10), r[5].toFixed(10)]);
   } else {
     const oi = $('bOrigin').value; if (oi === '') return status('Pilih titik acuan untuk toposentrik.', 'warn');
     const o = P[+oi], A = {phi: GT.toRad(o.lat), lam: GT.toRad(o.lon), h: o.h};
