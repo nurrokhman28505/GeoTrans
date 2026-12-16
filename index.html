@@ -39,6 +39,7 @@ header{background:var(--panel);border-bottom:1px solid var(--line);display:flex;
 .btn.pri:hover{filter:brightness(1.1)}
 .btn.navy{background:#0b3a75;border-color:#0b3a75;color:#fff}
 .btn.sm{padding:5px 10px;min-height:32px;font-size:13px;font-weight:500}
+.btn.theme{display:inline-flex;align-items:center;gap:7px}
 </style>
 <header>
   <div class="logos"><img src="logo_its.png" alt="Logo Institut Teknologi Sepuluh Nopember" class="lg-its"><img src="logo_geomatika.png" alt="Logo Departemen Teknik Geomatika ITS" class="lg-geo"></div>
@@ -46,6 +47,7 @@ header{background:var(--panel);border-bottom:1px solid var(--line);display:flex;
     <h1>GeoTrans Toolbox <span>· Kalkulator Transformasi Koordinat 3D</span></h1>
     <p>Geodetik · Geosentrik · Toposentrik · Datum · Proyeksi &amp; Zona — <b>Nurrokhman Eka Rengganandha (5016231004)</b> · Departemen Teknik Geomatika, Institut Teknologi Sepuluh Nopember</p>
   </div>
+  <button class="btn theme" id="bTheme" aria-label="Ganti mode tampilan"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path id="thIcon" fill="currentColor" d=""/></svg><span id="thLbl">Mode terang</span></button>
   <button class="btn navy" id="bManual">Panduan</button>
 </header>
 

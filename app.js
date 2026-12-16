@@ -1082,6 +1082,18 @@ function showTab(id) {
 tabsEl.onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.id); };
 addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 $('bManual').onclick = () => showTab('bantuan');
+/* ---------------- Mode terang / gelap ---------------- */
+const SUN = 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h0v3h0zM12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1';
+const MOON = 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z';
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t; S.theme = t;
+  $('thLbl').textContent = t === 'dark' ? 'Mode terang' : 'Mode gelap';
+  const ic = $('thIcon'); ic.setAttribute('d', t === 'dark' ? SUN : MOON);
+  ic.setAttribute('fill', t === 'dark' ? 'none' : 'currentColor'); ic.setAttribute('stroke', t === 'dark' ? 'currentColor' : 'none'); ic.setAttribute('stroke-width', '2'); ic.setAttribute('stroke-linecap', 'round');
+  requestAnimationFrame(() => { MAPS.forEach(m => m.draw()); drawVChart(); });
+  persist();
+}
+$('bTheme').onclick = () => applyTheme(S.theme === 'dark' ? 'light' : 'dark');
 
 /* ---------------- Init ---------------- */
 function boot(d) {
@@ -1089,6 +1101,7 @@ function boot(d) {
   $(S.fA === 'dec' ? 'fAdec' : 'fAdms').checked = true; $(S.fN === 'en' ? 'fNen' : 'fNid').checked = true;
   $('pDs').value = S.dS; $('pDm').value = S.dM;
   document.body.classList.remove('m-dec', 'm-dms'); document.body.classList.add('m-' + S.fA);
+  applyTheme(S.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   renderEll(); gWriteUI(); restoreFields(); renderPts(); tMode(); dMode(); zMode(); bMode(); buildHelp();
   $('logBox').textContent = S.log.slice().reverse().join('\n');
   if ((S.g.lat != null && isFinite(S.g.lat)) || S.g.X) gRun();
